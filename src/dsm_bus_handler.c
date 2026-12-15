@@ -54,8 +54,14 @@ void* bus_thread_handler(void* arg){
     /* Main Event Loop for the bus*/
 	for(;;) {
 		rd = read(sock_fd, &msg, sizeof(msg));
-		if (rd < 0)
-			log_error("Read Error");
+		if (rd <= 0) {
+			if (rd < 0)
+				log_error("Read Error");
+			else
+				log_error("Connection closed by peer");
+			close(sock_fd);
+			return NULL;
+		}
 		switch(msg.message_type){
 			case DISCONNECT:
 				close(sock_fd);

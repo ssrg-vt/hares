@@ -132,7 +132,7 @@ static void wait_child_main(pid_t cpid, unsigned long addr)
     else
     {
         log_error("wait");
-        EXIT_FAILURE;
+        exit(EXIT_FAILURE);
     }
 
     ptrace(PTRACE_SETOPTIONS, cpid, NULL, PTRACE_O_TRACEEXEC | PTRACE_O_TRACEEXIT | PTRACE_O_TRACECLONE);
@@ -263,9 +263,12 @@ static void place_breakpoints(pid_t child_pid, tracepoints *trc){
 int initialize_msi_page(msi_handler *msi, uint64_t buffer_addr, int no_pages){
     int ret = 0;
 
-    //creating a buffer
-    mmap(buffer_addr, no_pages * 4096, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
-    memset(buffer_addr, 0, no_pages * 4096);
+    void *mapped = mmap((void *)buffer_addr, no_pages * 4096, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
+    if(mapped == MAP_FAILED){
+        log_error("mmap failed for buffer at %p", (void *)buffer_addr);
+        return -1;
+    }
+    memset(mapped, 0, no_pages * 4096);
 
     ret = create_msi_pages(msi, buffer_addr, no_pages);
     if(ret){

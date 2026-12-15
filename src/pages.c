@@ -68,7 +68,8 @@ hares_page* find_page(hares_page_buffer *buffer, void* fault_address){
         }
     }
 
-    log_debug("The page address is %p", pg->hares_address);
+    if(pg)
+        log_debug("The page address is %p", pg->hares_address);
     return pg;
 }
 
