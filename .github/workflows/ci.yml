@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  static-analysis:
+    name: Static Analysis (cppcheck)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install cppcheck
+        run: sudo apt-get update && sudo apt-get install -y cppcheck
+
+      - name: Run cppcheck
+        run: |
+          cppcheck --enable=warning,style,performance,portability \
+            --error-exitcode=1 \
+            --suppress=missingIncludeSystem \
+            --inline-suppr \
+            -I inc/ \
+            src/ parasite_src/
+
+  compiler-warnings:
+    name: Compiler Warnings Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y libcjson-dev criu-libs libcompel-dev
+
+      - name: Compile individual source files with strict warnings
+        run: |
+          WARN_FLAGS="-Wall -Wextra -Werror -Wno-unused-parameter -Wno-sign-compare"
+          FAILED=0
+          for f in src/*.c parasite_src/*.c; do
+            echo "--- Checking $f ---"
+            if ! gcc $WARN_FLAGS -I inc/ \
+                -fsyntax-only -DNDEBUG "$f" 2>&1; then
+              FAILED=1
+            fi
+          done
+          if [ "$FAILED" -eq 1 ]; then
+            echo "::error::Compiler warnings found"
+            exit 1
+          fi
