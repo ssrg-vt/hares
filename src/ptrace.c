@@ -52,9 +52,11 @@ static inline int arm64_get_sc_args(struct user_regs_struct regs,
 long get_regs_args(pid_t pid, struct user_regs_struct *regs, int64_t args[])
 {
 	long syscall_num;
-	if (ptrace(PTRACE_GETREGS, pid, 0, regs) == -1)
+	if (ptrace(PTRACE_GETREGS, pid, 0, regs) == -1) {
 		log_error("PTRACE_GETREGS %s", strerror(errno));
-        syscall_num = x86_get_sc_args(*regs, args);
+		return -1;
+	}
+	syscall_num = x86_get_sc_args(*regs, args);
 	return syscall_num;
 }
 

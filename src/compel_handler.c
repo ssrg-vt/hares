@@ -272,7 +272,7 @@ int compel_remove_uffd(hares_child *tracee, void *fd, void* addr, int no_pages){
     compel_util_send_fd(cmpl_hdl.ctl, (long)fd);
     log_info("compel_util_send_fd");
     
-    close(fd);
+    close((int)(long)fd);
 
     if(compel_rpc_sync(PARASITE_CMD_REM_STDUFLT_FD, cmpl_hdl.ctl)){
         log_error("compel_rpc_call_sync failed");

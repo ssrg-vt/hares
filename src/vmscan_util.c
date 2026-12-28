@@ -7,6 +7,7 @@
 #include "../inc/log.h"
 #include "../inc/hares_child.h"
 
+#undef log_info
 #define log_info(args...)
 
 address_spaces empty_vm_stat_snapshot = {NULL, -1, -1};
@@ -163,8 +164,8 @@ int accumulate_diff_between_vma(address_spaces* src_vma, address_spaces* dest_vm
         bool match_found = false;
 
         for(int j = 0; j < dest_vma->size; j++){
-            if(dest_vma->space[i].address >= src_vma->space[i].address &&  \
-               dest_vma->space[i].address < (src_vma->space[i].address + src_vma->space[i].size)){
+            if(dest_vma->space[j].address >= src_vma->space[i].address &&  \
+               dest_vma->space[j].address < (src_vma->space[i].address + src_vma->space[i].size)){
                 match_found = true;
                 break;
             }
@@ -204,8 +205,8 @@ int accumulate_diff_between_vma_with_type(address_spaces* src_vma, address_space
         bool match_found = false;
 
         for(int j = 0; j < dest_vma->size; j++){
-            if(dest_vma->space[i].address >= src_vma->space[i].address &&  \
-               dest_vma->space[i].address < (src_vma->space[i].address + src_vma->space[i].size)){
+            if(dest_vma->space[j].address >= src_vma->space[i].address &&  \
+               dest_vma->space[j].address < (src_vma->space[i].address + src_vma->space[i].size)){
                 match_found = true;
                 break;
             }

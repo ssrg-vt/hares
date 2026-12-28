@@ -7,7 +7,8 @@
 #include "../inc/log.h"
 #include "../inc/dsm_handler.h"
 
-#define log_info(args...) 
+#undef log_info
+#define log_info(args...)
 
 /* --------------------------------------------------------------------
  * Macros
@@ -71,7 +72,8 @@ static int __connect_as_client(char *remote_ip, int remote_port, int *socket_fd)
 	addr.sin_family = AF_INET;
 
     ret = inet_aton(remote_ip, &addr.sin_addr);
-	if (ret < 0) {
+	if (ret == 0) {
+		log_error("Invalid IP address: %s", remote_ip);
 		goto out_close_socket;
 	}
 
@@ -193,7 +195,7 @@ int dsm_main(dsm_handler *mdsm, int mode){
     return rc;
 
 out_dsm_bus_fail:
-    close(&dsm->socket_fd);
+    close(dsm->socket_fd);
 out_fail:
     return rc;
 }

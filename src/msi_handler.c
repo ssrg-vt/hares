@@ -31,6 +31,10 @@ static int msi_read(int sk, void* dest, int bytes_expected){
 	    log_error("msi_recv failed");
 	    return bytes;
 	}
+	if(bytes == 0){
+	    log_error("msi_recv: connection closed by peer");
+	    return -1;
+	}
 	bytes_received += bytes;
     }
 
@@ -50,7 +54,7 @@ int msi_request_page(msi_handler *msi, int sk, char* page, void* fault_addr, uns
     ret = convert_childAddress_popAddress((uint64_t)fault_addr, &poff);
     if(ret){
         log_error("Could not convert the victim address to hares buffer address");
-        goto msi_request_page_fail;
+        return ret;
     }
 
     paddr = (msi->hares_buffer_addr + (poff * sysconf(_SC_PAGE_SIZE)));
@@ -62,7 +66,8 @@ int msi_request_page(msi_handler *msi, int sk, char* page, void* fault_addr, uns
     if(!page_to_transition){
         ret = -1;
         log_error("Could not find the relevant page with address %p", paddr);
-        goto msi_request_page_fail;
+        pthread_mutex_unlock(&msi->mutex);
+        return ret;
     }
 
     pthread_mutex_lock(&page_to_transition->mutex);
@@ -70,11 +75,11 @@ int msi_request_page(msi_handler *msi, int sk, char* page, void* fault_addr, uns
     msg.message_type = INVALID_STATE_READ;
     msg.payload.request_page.address = (uint64_t) paddr;
     msg.payload.request_page.size = PAGE_SIZE;
-   
+
     ret = write(sk, &msg, sizeof(msg));
     if(ret <=0)
         goto msi_request_write_fail;
-    
+
     memset(&msi->tmp_buffer, 0, PAGE_SIZE);
     msi->wait_for_reply = 1;
     while(msi->wait_for_reply == 1){
@@ -85,9 +90,8 @@ int msi_request_page(msi_handler *msi, int sk, char* page, void* fault_addr, uns
     page_to_transition->tag = SHARED;
 
 msi_request_write_fail:
-    pthread_mutex_unlock(&msi->mutex);
-msi_request_page_fail:
     pthread_mutex_unlock(&page_to_transition->mutex);
+    pthread_mutex_unlock(&msi->mutex);
     return ret;
 }
 
